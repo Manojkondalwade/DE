@@ -1,0 +1,53 @@
+db
+
+use CollegeDB
+
+show colllections
+
+db.createCollection("students")
+
+show colllections
+
+db.students.insertOne({name: "Swara", age: 24, course: "Bcom", marks: 87})
+
+db.students.insertMany([
+    { name: "Rahul", age: 20, course: "BCA", marks: 85 },
+    { name: "Priya", age: 21, course: "BCS", marks: 92 },
+    { name: "Amit", age: 20, course: "BBA", marks: 76 },
+    { name: "Sneha", age: 22, course: "BSC", marks: 88 }
+])
+
+db.students.find()
+
+db.students.find({
+    marks: { $gt: 80 }
+})
+
+db.students.updateOne(
+    { name: "Rahul" },
+    { $set: { marks: 90 } }
+)
+
+db.students.deleteOne({
+    name: "Amit"
+})
+
+db.students.aggregate([
+    {
+        $match: {
+            marks: { $gte: 80 }
+        }
+    },
+    {
+        $group: {
+            _id: "$course",
+            avgMarks: { $avg: "$marks" },
+            total: { $sum: 1 }
+        }
+    },
+    {
+        $sort: {
+            avgMarks: -1
+        }
+    }
+])
