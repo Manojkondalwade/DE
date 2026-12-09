@@ -1,0 +1,99 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import MinMaxScaler
+# 1. Create Academic Performance Dataset
+data = {
+ "Student_ID": range(101, 111),
+ "Name": ["Amit", "Sneha", "Rahul", "Priya", "Neha",
+ "Raj", "Anjali", "Vijay", "Kiran", "Rohan"],
+ "Age": [20, 21, 19, 22, np.nan, 20, 21, 20, 23, 45],
+ "Gender": ["Male", "Female", "Male", "Female", "Female",
+ "Male", "Female", "Male", "Male", "Male"],
+ "Maths": [85, 92, 78, 88, 95, 40, 89, 91, 87, 150],
+ "Science": [80, 90, 75, np.nan, 94, 42, 85, 88, 86, 145],
+ "English": [82, 91, 76, 85, 93, 45, 84, 87, 85, 140],
+ "Attendance": [90, 95, 88, 92, 97, 55, 91, 94, np.nan, 99]
+}
+df = pd.DataFrame(data)
+print("Original Dataset:")
+print(df)
+
+# 2. Check Missing Values and Inconsistencies
+print("\nMissing Values:")
+print(df.isnull().sum())
+print("\nDuplicate Records:", df.duplicated().sum())
+df.drop_duplicates(inplace=True)
+# Handle missing numerical values using median
+for col in ["Age", "Science", "Attendance"]:
+ df[col] = df[col].fillna(df[col].median())
+# Standardize Gender values
+df["Gender"] = df["Gender"].str.strip().str.title()
+print("\nDataset after handling missing values:")
+print(df)
+
+# 3. Detect and Handle Outliers using IQR
+numeric_cols = ["Age", "Maths", "Science", "English", "Attendance"]
+print("\nOutliers Before Treatment:")
+for col in numeric_cols:
+ Q1 = df[col].quantile(0.25) 
+ Q3 = df[col].quantile(0.75)
+ IQR = Q3 - Q1
+ lower = Q1 - 1.5 * IQR
+ upper = Q3 + 1.5 * IQR
+ count = ((df[col] < lower) | (df[col] > upper)).sum()
+ print(f"{col}: {count}")
+# Clip outliers to IQR boundaries
+for col in numeric_cols:
+ Q1 = df[col].quantile(0.25)
+ Q3 = df[col].quantile(0.75)
+ IQR = Q3 - Q1
+ lower = max(Q1 - 1.5 * IQR, 0)
+ upper = Q3 + 1.5 * IQR
+ df[col] = df[col].clip(lower, upper)
+print("\nDataset after outlier treatment:")
+print(df)
+
+# 4. Data Transformation: Min-Max Normalization
+scaler = MinMaxScaler()
+df["Attendance_Normalized"] = scaler.fit_transform(
+ df[["Attendance"]]
+)
+print("\nNormalized Attendance:")
+print(df[["Name", "Attendance", "Attendance_Normalized"]])
+
+# 5. Data Reduction: Calculate Average Marks
+df["Average_Marks"] = df[["Maths", "Science", "English"]].mean(axis=1)
+
+# 6. Discretization: Convert Marks into Categories
+df["Performance_Level"] = pd.cut(
+ df["Average_Marks"],
+ bins=[0, 60, 80, 100],
+ labels=["Low", "Medium", "High"],
+ include_lowest=True
+)
+print("\nFinal Processed Dataset:")
+print(df)
+
+# 7. Visualize Outliers Before and After Treatment
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+sns.boxplot(y=data["Maths"], ax=axes[0, 0])
+axes[0, 0].set_title("Maths Before Treatment")
+sns.boxplot(y=df["Maths"], ax=axes[0, 1])
+axes[0, 1].set_title("Maths After Treatment") 
+sns.histplot(df["Average_Marks"], kde=True, ax=axes[1, 0])
+axes[1, 0].set_title("Average Marks Distribution")
+df["Performance_Level"].value_counts().plot(
+ kind="bar", ax=axes[1, 1]
+)
+axes[1, 1].set_title("Performance Levels")
+axes[1, 1].set_xlabel("Performance")
+axes[1, 1].set_ylabel("Number of Students")
+plt.tight_layout()
+plt.show()
+
+# 8. Save Final Dataset
+df.to_csv("academic_performance_cleaned.csv", index=False)
+print("\nPractical completed successfully!")
+print("Cleaned dataset saved as academic_performance_cleaned.csv")

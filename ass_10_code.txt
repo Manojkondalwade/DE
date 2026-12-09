@@ -1,0 +1,101 @@
+import os
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+%matplotlib inline
+
+np.random.seed(7)
+n = 50
+age = np.random.randint(21, 61, n)
+income = (20000 + (age - 20) * 900 + np.random.normal(0, 6000, n)).round(-2)
+
+df = pd.DataFrame({"Age": age, "Income": income})
+df["AgeGroup"] = pd.cut(df["Age"], bins=[20, 30, 40, 50, 60],
+                         labels=["21-30", "31-40", "41-50", "51-60"])
+print("Shape:", df.shape)
+df.head(10)
+
+inc = df["Income"]
+print("Mean              :", round(inc.mean(), 2))
+print("Median            :", inc.median())
+print("Mode              :", inc.mode()[0])
+print("Variance (sample) :", round(inc.var(), 2))
+print("Std deviation     :", round(inc.std(), 2))
+print("Minimum           :", inc.min())
+print("Maximum           :", inc.max())
+print("Range             :", inc.max() - inc.min())
+print("Quartiles (25,50,75):", inc.quantile([0.25, 0.5, 0.75]).tolist())
+
+# pandas vs numpy: the std differs because of ddof
+print("pandas std (ddof=1):", round(inc.std(), 2))
+print("numpy  std (ddof=0):", round(np.std(inc), 2))
+print("numpy  std (ddof=1):", round(np.std(inc, ddof=1), 2))
+
+summary = df.groupby("AgeGroup", observed=True)["Income"].agg(
+    ["count", "mean", "median", "min", "max", "std"]
+).round(2)
+summary
+
+categories = list(df["AgeGroup"].cat.categories)
+code_map = {cat: i for i, cat in enumerate(categories)}
+print("Mapping:", code_map)
+
+age_group_codes = [code_map[g] for g in df["AgeGroup"]]
+print("\nNumeric code for each row (first 15):", age_group_codes[:15])
+
+group_means = df.groupby("AgeGroup", observed=True)["Income"].mean().round(2).tolist()
+print("\nResponses :", categories)
+print("Mean income per response:", group_means)
+
+import statistics as st
+marks = [72, 85, 90, 85, 60, 78, 85, 92]
+print("Mean     :", st.mean(marks))
+print("Median   :", st.median(marks))
+print("Mode     :", st.mode(marks))
+print("Variance :", round(st.variance(marks), 2))
+print("Std dev  :", round(st.stdev(marks), 2))
+
+if os.path.exists("iris.csv"):
+    iris = pd.read_csv("iris.csv")
+else:
+    from sklearn.datasets import load_iris
+    d = load_iris()
+    iris = pd.DataFrame(d.data, columns=["SepalLengthCm", "SepalWidthCm", "PetalLengthCm", "PetalWidthCm"])
+    iris["Species"] = ["Iris-" + d.target_names[i] for i in d.target]
+
+species_col = iris.select_dtypes(exclude="number").columns[0]
+num_cols = [c for c in iris.select_dtypes(include="number").columns if c.lower() != "id"]
+
+print("Shape:", iris.shape)
+print("Species column:", species_col)
+print("Numeric columns:", num_cols)
+print()
+print(iris[species_col].value_counts())
+iris.head()
+
+iris[num_cols].describe().round(3)
+
+for sp in iris[species_col].unique():
+    print("=" * 60)
+    print("Species:", sp)
+    print("=" * 60)
+    print(iris[iris[species_col] == sp][num_cols].describe(percentiles=[0.1, 0.25, 0.5, 0.75, 0.9]).round(3))
+    print()
+
+iris.groupby(species_col)[num_cols].agg(["mean", "median", "std", "min", "max"]).round(3).T
+
+# variance and mode per species for one measurement
+col = num_cols[2]     # petal length
+print("Measurement:", col)
+print()
+print("Variance per species:")
+print(iris.groupby(species_col)[col].var().round(4))
+print()
+print("Mode per species:")
+print(iris.groupby(species_col)[col].agg(lambda s: s.mode()[0]))
+
+iris.boxplot(column=num_cols[2], by=species_col, figsize=(6, 4))
+plt.title("Petal length by species")
+plt.suptitle("")
+plt.ylabel("cm")
+plt.show()
